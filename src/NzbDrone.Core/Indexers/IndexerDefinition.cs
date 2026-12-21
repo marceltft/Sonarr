@@ -30,6 +30,7 @@ namespace NzbDrone.Core.Indexers
         public int DownloadClientId { get; set; }
         public int Priority { get; set; }
         public int SeasonSearchMaximumSingleEpisodeAge { get; set; }
+        public bool ExclusiveForTags { get; set; }
 
         [MemberwiseEqualityIgnore]
         public override bool Enable => EnableRss || EnableAutomaticSearch || EnableInteractiveSearch;

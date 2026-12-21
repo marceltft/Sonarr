@@ -1,0 +1,14 @@
+# Throwaway local test stack for this branch — config lives in a named
+# volume; `docker compose down -v` wipes everything. See TESTING.md.
+services:
+  sonarr-test:
+    build: .
+    image: sonarr-exclusive-x3-test
+    container_name: sonarr-exclusive-x3-test
+    ports:
+      - "8989:8989"
+    volumes:
+      - sonarr-test-config:/config
+
+volumes:
+  sonarr-test-config:

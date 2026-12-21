@@ -50,6 +50,7 @@ function EditIndexerModalContent(props) {
     fields,
     priority,
     seasonSearchMaximumSingleEpisodeAge,
+    exclusiveForTags,
     protocol,
     downloadClientId
   } = item;
@@ -203,6 +204,18 @@ function EditIndexerModalContent(props) {
                   name="tags"
                   helpText={translate('IndexerTagSeriesHelpText')}
                   {...tags}
+                  onChange={onInputChange}
+                />
+              </FormGroup>
+
+              <FormGroup>
+                <FormLabel>{translate('IndexerExclusiveForTags')}</FormLabel>
+
+                <FormInputGroup
+                  type={inputTypes.CHECK}
+                  name="exclusiveForTags"
+                  helpText={translate('IndexerExclusiveForTagsHelpText')}
+                  {...exclusiveForTags}
                   onChange={onInputChange}
                 />
               </FormGroup>

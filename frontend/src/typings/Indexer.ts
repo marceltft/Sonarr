@@ -6,6 +6,7 @@ interface Indexer extends Provider {
   enableInteractiveSearch: boolean;
   protocol: string;
   priority: number;
+  exclusiveForTags: boolean;
   tags: number[];
 }
 
