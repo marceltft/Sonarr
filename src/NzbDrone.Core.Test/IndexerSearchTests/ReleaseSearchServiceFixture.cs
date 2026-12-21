@@ -35,6 +35,10 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Setup(s => s.AutomaticSearchEnabled(true))
                   .Returns(new List<IIndexer> { _mockIndexer.Object });
 
+            Mocker.GetMock<IIndexerFactory>()
+                  .Setup(s => s.All())
+                  .Returns(() => new List<IndexerDefinition> { (IndexerDefinition)_mockIndexer.Object.Definition });
+
             Mocker.GetMock<IMakeDownloadDecision>()
                 .Setup(s => s.GetSearchDecision(It.IsAny<List<Parser.Model.ReleaseInfo>>(), It.IsAny<SearchCriteriaBase>()))
                 .Returns(new List<DownloadDecision>());
@@ -108,37 +112,59 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
         private List<SearchCriteriaBase> WatchForSearchCriteria()
         {
+            return WatchForSearchCriteria(_mockIndexer);
+        }
+
+        private List<SearchCriteriaBase> WatchForSearchCriteria(Mock<IIndexer> mockIndexer)
+        {
             var result = new List<SearchCriteriaBase>();
 
-            _mockIndexer.Setup(v => v.Fetch(It.IsAny<SingleEpisodeSearchCriteria>()))
+            mockIndexer.Setup(v => v.Fetch(It.IsAny<SingleEpisodeSearchCriteria>()))
                 .Callback<SingleEpisodeSearchCriteria>(s => result.Add(s))
                 .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
 
-            _mockIndexer.Setup(v => v.Fetch(It.IsAny<SeasonSearchCriteria>()))
+            mockIndexer.Setup(v => v.Fetch(It.IsAny<SeasonSearchCriteria>()))
                 .Callback<SeasonSearchCriteria>(s => result.Add(s))
                 .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
 
-            _mockIndexer.Setup(v => v.Fetch(It.IsAny<DailyEpisodeSearchCriteria>()))
+            mockIndexer.Setup(v => v.Fetch(It.IsAny<DailyEpisodeSearchCriteria>()))
                 .Callback<DailyEpisodeSearchCriteria>(s => result.Add(s))
                 .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
 
-            _mockIndexer.Setup(v => v.Fetch(It.IsAny<DailySeasonSearchCriteria>()))
+            mockIndexer.Setup(v => v.Fetch(It.IsAny<DailySeasonSearchCriteria>()))
                 .Callback<DailySeasonSearchCriteria>(s => result.Add(s))
                 .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
 
-            _mockIndexer.Setup(v => v.Fetch(It.IsAny<AnimeEpisodeSearchCriteria>()))
+            mockIndexer.Setup(v => v.Fetch(It.IsAny<AnimeEpisodeSearchCriteria>()))
                 .Callback<AnimeEpisodeSearchCriteria>(s => result.Add(s))
                 .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
 
-            _mockIndexer.Setup(v => v.Fetch(It.IsAny<AnimeSeasonSearchCriteria>()))
+            mockIndexer.Setup(v => v.Fetch(It.IsAny<AnimeSeasonSearchCriteria>()))
                 .Callback<AnimeSeasonSearchCriteria>(s => result.Add(s))
                 .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
 
-            _mockIndexer.Setup(v => v.Fetch(It.IsAny<SpecialEpisodeSearchCriteria>()))
+            mockIndexer.Setup(v => v.Fetch(It.IsAny<SpecialEpisodeSearchCriteria>()))
                 .Callback<SpecialEpisodeSearchCriteria>(s => result.Add(s))
                 .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
 
             return result;
+        }
+
+        private Mock<IIndexer> CreateExtraIndexer(IndexerDefinition definition)
+        {
+            var mockIndexer = new Mock<IIndexer>();
+            mockIndexer.SetupGet(s => s.Definition).Returns(definition);
+            mockIndexer.SetupGet(s => s.SupportsSearch).Returns(true);
+
+            Mocker.GetMock<IIndexerFactory>()
+                  .Setup(s => s.AutomaticSearchEnabled(true))
+                  .Returns(new List<IIndexer> { _mockIndexer.Object, mockIndexer.Object });
+
+            Mocker.GetMock<IIndexerFactory>()
+                  .Setup(s => s.All())
+                  .Returns(() => new List<IndexerDefinition> { (IndexerDefinition)_mockIndexer.Object.Definition, definition });
+
+            return mockIndexer;
         }
 
         [Test]
@@ -248,6 +274,92 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var criteria = allCriteria.OfType<SingleEpisodeSearchCriteria>().ToList();
 
             criteria.Count.Should().Be(0);
+        }
+
+        [Test]
+        public async Task Tags_ExclusiveIndexerTagsMatchSeries_UntaggedIndexerNotIncluded()
+        {
+            var exclusiveIndexer = CreateExtraIndexer(new IndexerDefinition
+            {
+                Id = 2,
+                Tags = new HashSet<int> { 3 },
+                ExclusiveForTags = true,
+                EnableAutomaticSearch = true
+            });
+
+            _xemSeries = Builder<Series>.CreateNew()
+                .With(v => v.UseSceneNumbering = true)
+                .With(v => v.Monitored = true)
+                .With(v => v.Tags = new HashSet<int> { 3 })
+                .Build();
+
+            Mocker.GetMock<ISeriesService>()
+                .Setup(v => v.GetSeries(_xemSeries.Id))
+                .Returns(_xemSeries);
+
+            WithEpisodes();
+
+            var untaggedCriteria = WatchForSearchCriteria();
+            var exclusiveCriteria = WatchForSearchCriteria(exclusiveIndexer);
+
+            await Subject.EpisodeSearch(_xemEpisodes.First(), true, false);
+
+            untaggedCriteria.OfType<SingleEpisodeSearchCriteria>().Should().BeEmpty();
+            exclusiveCriteria.OfType<SingleEpisodeSearchCriteria>().Should().HaveCount(1);
+        }
+
+        [Test]
+        public async Task Tags_ExclusiveIndexerTagsDoNotMatchSeries_UntaggedIndexerIncluded()
+        {
+            var exclusiveIndexer = CreateExtraIndexer(new IndexerDefinition
+            {
+                Id = 2,
+                Tags = new HashSet<int> { 3 },
+                ExclusiveForTags = true,
+                EnableAutomaticSearch = true
+            });
+
+            WithEpisodes();
+
+            var untaggedCriteria = WatchForSearchCriteria();
+            var exclusiveCriteria = WatchForSearchCriteria(exclusiveIndexer);
+
+            await Subject.EpisodeSearch(_xemEpisodes.First(), true, false);
+
+            untaggedCriteria.OfType<SingleEpisodeSearchCriteria>().Should().HaveCount(1);
+            exclusiveCriteria.OfType<SingleEpisodeSearchCriteria>().Should().BeEmpty();
+        }
+
+        [Test]
+        public async Task Tags_TaggedIndexerNotExclusive_UntaggedIndexerIncluded()
+        {
+            var taggedIndexer = CreateExtraIndexer(new IndexerDefinition
+            {
+                Id = 2,
+                Tags = new HashSet<int> { 3 },
+                ExclusiveForTags = false,
+                EnableAutomaticSearch = true
+            });
+
+            _xemSeries = Builder<Series>.CreateNew()
+                .With(v => v.UseSceneNumbering = true)
+                .With(v => v.Monitored = true)
+                .With(v => v.Tags = new HashSet<int> { 3 })
+                .Build();
+
+            Mocker.GetMock<ISeriesService>()
+                .Setup(v => v.GetSeries(_xemSeries.Id))
+                .Returns(_xemSeries);
+
+            WithEpisodes();
+
+            var untaggedCriteria = WatchForSearchCriteria();
+            var taggedCriteria = WatchForSearchCriteria(taggedIndexer);
+
+            await Subject.EpisodeSearch(_xemEpisodes.First(), true, false);
+
+            untaggedCriteria.OfType<SingleEpisodeSearchCriteria>().Should().HaveCount(1);
+            taggedCriteria.OfType<SingleEpisodeSearchCriteria>().Should().HaveCount(1);
         }
 
         [Test]

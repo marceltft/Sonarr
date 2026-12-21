@@ -13,6 +13,7 @@ namespace Sonarr.Api.V3.Indexers
         public int Priority { get; set; }
         public int SeasonSearchMaximumSingleEpisodeAge { get; set; }
         public int DownloadClientId { get; set; }
+        public bool ExclusiveForTags { get; set; }
     }
 
     public class IndexerResourceMapper : ProviderResourceMapper<IndexerResource, IndexerDefinition>
@@ -35,6 +36,7 @@ namespace Sonarr.Api.V3.Indexers
             resource.Priority = definition.Priority;
             resource.SeasonSearchMaximumSingleEpisodeAge = definition.SeasonSearchMaximumSingleEpisodeAge;
             resource.DownloadClientId = definition.DownloadClientId;
+            resource.ExclusiveForTags = definition.ExclusiveForTags;
 
             return resource;
         }
@@ -54,6 +56,7 @@ namespace Sonarr.Api.V3.Indexers
             definition.Priority = resource.Priority;
             definition.SeasonSearchMaximumSingleEpisodeAge = resource.SeasonSearchMaximumSingleEpisodeAge;
             definition.DownloadClientId = resource.DownloadClientId;
+            definition.ExclusiveForTags = resource.ExclusiveForTags;
 
             return definition;
         }

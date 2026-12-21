@@ -68,6 +68,7 @@ function EditIndexerModalContent({
     seasonSearchMaximumSingleEpisodeAge,
     protocol,
     downloadClientId,
+    exclusiveForTags,
   } = item;
   const providerName = name?.value || implementationName;
 
@@ -268,6 +269,21 @@ function EditIndexerModalContent({
               type={inputTypes.TAG}
               name="tags"
               {...tags}
+              onChange={handleInputChange}
+            />
+          </FormRow>
+
+          <FormRow>
+            <FormLabel>{translate('IndexerExclusiveForTags')}</FormLabel>
+
+            <FormInputHelpText
+              text={translate('IndexerExclusiveForTagsHelpText')}
+            />
+
+            <FormInput
+              type={inputTypes.CHECK}
+              name="exclusiveForTags"
+              {...exclusiveForTags}
               onChange={handleInputChange}
             />
           </FormRow>

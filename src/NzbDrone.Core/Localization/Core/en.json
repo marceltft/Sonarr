@@ -1200,6 +1200,8 @@
   "Indexer": "Indexer",
   "IndexerDownloadClientHealthCheckMessage": "Indexers with invalid download clients: {indexerNames}.",
   "IndexerDownloadClientHelpText": "Specify which download client is used for grabs from this indexer",
+  "IndexerExclusiveForTags": "Exclusive For Matching Tags",
+  "IndexerExclusiveForTagsHelpText": "Series with at least one matching tag will only use indexers whose tags match the series; all other indexers are excluded for those series.",
   "IndexerFlags": "Indexer Flags",
   "IndexerHDBitsSettingsCategories": "Categories",
   "IndexerHDBitsSettingsCategoriesHelpText": "If unspecified, all options are used.",

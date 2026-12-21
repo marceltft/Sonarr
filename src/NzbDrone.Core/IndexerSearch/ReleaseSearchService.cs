@@ -554,8 +554,11 @@ namespace NzbDrone.Core.IndexerSearch
                 _indexerFactory.InteractiveSearchEnabled() :
                 _indexerFactory.AutomaticSearchEnabled();
 
-            // Filter indexers to untagged indexers and indexers with intersecting tags
-            indexers = indexers.Where(i => i.Definition.Tags.Empty() || i.Definition.Tags.Intersect(criteriaBase.Series.Tags).Any()).ToList();
+            // If an enabled indexer is exclusive for its tags and matches the series, only tag-matching indexers may be used for it
+            var exclusiveRestriction = _indexerFactory.All().Any(d => d.Enable && d.ExclusiveForTags && d.Tags.Intersect(criteriaBase.Series.Tags).Any());
+
+            // Filter indexers to indexers with intersecting tags and, unless restricted to those, untagged indexers
+            indexers = indexers.Where(i => (!exclusiveRestriction && i.Definition.Tags.Empty()) || i.Definition.Tags.Intersect(criteriaBase.Series.Tags).Any()).ToList();
 
             _logger.ProgressInfo("Searching indexers for {0}. {1} active indexers", criteriaBase, indexers.Count);
 

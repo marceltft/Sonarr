@@ -14,6 +14,7 @@ public class IndexerResource : ProviderResource<IndexerResource>
     public int Priority { get; set; }
     public int SeasonSearchMaximumSingleEpisodeAge { get; set; }
     public int DownloadClientId { get; set; }
+    public bool ExclusiveForTags { get; set; }
 }
 
 public class IndexerResourceMapper : ProviderResourceMapper<IndexerResource, IndexerDefinition>
@@ -31,6 +32,7 @@ public class IndexerResourceMapper : ProviderResourceMapper<IndexerResource, Ind
         resource.Priority = definition.Priority;
         resource.SeasonSearchMaximumSingleEpisodeAge = definition.SeasonSearchMaximumSingleEpisodeAge;
         resource.DownloadClientId = definition.DownloadClientId;
+        resource.ExclusiveForTags = definition.ExclusiveForTags;
 
         return resource;
     }
@@ -45,6 +47,7 @@ public class IndexerResourceMapper : ProviderResourceMapper<IndexerResource, Ind
         definition.Priority = resource.Priority;
         definition.SeasonSearchMaximumSingleEpisodeAge = resource.SeasonSearchMaximumSingleEpisodeAge;
         definition.DownloadClientId = resource.DownloadClientId;
+        definition.ExclusiveForTags = resource.ExclusiveForTags;
 
         return definition;
     }
